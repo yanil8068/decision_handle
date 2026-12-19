@@ -18,7 +18,7 @@ export function createApp() {
   app.use(express.json({ limit: "256kb" }));
   app.use(requestLogger);
 
-  app.use("/api", healthRoutes);
+  app.use("/", healthRoutes);
   app.use("/api", decisionRoutes);
   app.use("/api", mockWebhookRoutes);
 

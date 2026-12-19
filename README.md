@@ -86,6 +86,7 @@ Tests run against the configured PostgreSQL database and automatically delete on
 
 ## Deliverables & Docs
 
+- **Data Design & ER Diagram:** [docs/data-design.md](docs/data-design.md)
 - **API Examples:** [docs/api-examples.md](docs/api-examples.md)
 - **Postman Collection:** [docs/vynqe-decision-handoff.postman_collection.json](docs/vynqe-decision-handoff.postman_collection.json)
 - **Prisma Schema & Migrations:** `backend/prisma/schema.prisma` and `backend/prisma/migrations/`

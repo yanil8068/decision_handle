@@ -8,6 +8,7 @@ const app = createApp();
 let server;
 let originalWebhookUrl;
 let originalTimeoutMs;
+let originalMockTimeoutDelayMs;
 const createdDecisionIds = [];
 const createdIdempotencyKeys = [];
 
@@ -20,6 +21,7 @@ describe("VYNQE Decision Handoff API", () => {
   beforeAll(async () => {
     originalWebhookUrl = env.WEBHOOK_URL;
     originalTimeoutMs = env.WEBHOOK_TIMEOUT_MS;
+    originalMockTimeoutDelayMs = env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS;
 
     await new Promise((resolve) => {
       server = app.listen(0, "127.0.0.1", resolve);
@@ -28,16 +30,13 @@ describe("VYNQE Decision Handoff API", () => {
     const { port } = server.address();
     env.WEBHOOK_URL = `http://127.0.0.1:${port}/api/mock-n8n/webhook`;
     env.WEBHOOK_TIMEOUT_MS = 800;
-
-    await request(app).patch("/api/mock-n8n/config").send({
-      mode: "accept",
-      timeout_delay_ms: 1500,
-    });
+    env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS = 1500;
   });
 
   afterAll(async () => {
     env.WEBHOOK_URL = originalWebhookUrl;
     env.WEBHOOK_TIMEOUT_MS = originalTimeoutMs;
+    env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS = originalMockTimeoutDelayMs;
 
     if (createdIdempotencyKeys.length > 0) {
       await prisma.mockWebhookReceipt.deleteMany({

@@ -5,7 +5,7 @@ import { prisma } from "./db/prisma.js";
 const app = createApp();
 
 const server = app.listen(env.PORT, () => {
-  console.log(`VYNQE Decision Handoff API listening on http://localhost:${env.PORT}`);
+  console.log(`Decision Handoff API listening on PORT ${env.PORT}`);
   console.log(`Configured WEBHOOK_URL: ${env.WEBHOOK_URL}`);
 });
 

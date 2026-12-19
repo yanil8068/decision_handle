@@ -20,9 +20,9 @@ curl -X POST http://localhost:4000/api/decisions \
   }'
 ```
 
-## 3. List Decisions
+## 3. List Decisions (latest 1000)
 ```bash
-curl "http://localhost:4000/api/decisions?status=PENDING_APPROVAL&limit=20&offset=0"
+curl "http://localhost:4000/api/decisions"
 ```
 
 ## 4. Fetch a Single Decision
@@ -63,13 +63,4 @@ curl -X POST http://localhost:4000/api/decisions/DEC_REPLACE_ME/retry-handoff \
 ```bash
 curl -X POST http://localhost:4000/api/decisions/DEC_REPLACE_ME/approve \
   -H "X-Mock-Webhook-Mode: timeout"
-```
-
-## 11. Toggle Global Mock Webhook Mode
-```bash
-curl http://localhost:4000/api/mock-n8n/config
-
-curl -X PATCH http://localhost:4000/api/mock-n8n/config \
-  -H "Content-Type: application/json" \
-  -d '{"mode": "accept"}'
 ```

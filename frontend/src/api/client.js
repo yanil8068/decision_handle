@@ -53,9 +53,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  approveDecision: (decisionId) =>
+  approveDecision: (decisionId, mockMode = "accept") =>
     request(`/decisions/${encodeURIComponent(decisionId)}/approve`, {
       method: "POST",
+      headers: {
+        "X-Mock-Webhook-Mode": mockMode,
+      },
     }),
 
   rejectDecision: (decisionId) =>
@@ -63,16 +66,11 @@ export const api = {
       method: "POST",
     }),
 
-  retryHandoff: (decisionId) =>
+  retryHandoff: (decisionId, mockMode = "accept") =>
     request(`/decisions/${encodeURIComponent(decisionId)}/retry-handoff`, {
       method: "POST",
-    }),
-
-  getMockConfig: () => request("/mock-n8n/config"),
-
-  updateMockConfig: (patch) =>
-    request("/mock-n8n/config", {
-      method: "PATCH",
-      body: JSON.stringify(patch),
+      headers: {
+        "X-Mock-Webhook-Mode": mockMode,
+      },
     }),
 };

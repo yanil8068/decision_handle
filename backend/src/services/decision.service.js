@@ -71,28 +71,17 @@ export async function createDecision(input) {
   return decision;
 }
 
-export async function listDecisions({ status, customerRef, limit, offset }) {
-  const where = {};
-  if (status) where.status = status;
-  if (customerRef) where.customerRef = customerRef;
-
-  const [items, total] = await prisma.$transaction([
-    prisma.decision.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      skip: offset,
-      include: {
-        handoffAttempts: {
-          orderBy: { attemptNumber: "desc" },
-          take: 1,
-        },
+export async function listDecisions() {
+  return prisma.decision.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 1000,
+    include: {
+      handoffAttempts: {
+        orderBy: { attemptNumber: "desc" },
+        take: 1,
       },
-    }),
-    prisma.decision.count({ where }),
-  ]);
-
-  return { items, total, limit, offset };
+    },
+  });
 }
 
 export async function getDecisionById(decisionId) {
@@ -136,6 +125,7 @@ export async function approveDecision(decisionId, idempotencyKeyOverride = null,
   const idempotencyKey = idempotencyKeyOverride || `handoff:${decisionId}`;
 
   // Step 1 (Tx 1): Atomically claim the decision before making any outbound HTTP call.
+  // txResult is null whenever 0 rows were updated — meaning either the decision_id doesn't exist, OR it is no longer in PENDING_APPROVAL
   const txResult = await prisma.$transaction(async (tx) => {
     const claimed = await tx.decision.updateMany({
       where: {

@@ -100,25 +100,6 @@
         "method": "POST",
         "url": "{{baseUrl}}/decisions/{{decisionId}}/reject"
       }
-    },
-    {
-      "name": "Get Mock Webhook Config",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/mock-n8n/config"
-      }
-    },
-    {
-      "name": "Set Mock Webhook Mode",
-      "request": {
-        "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mode\": \"accept\"\n}"
-        },
-        "url": "{{baseUrl}}/mock-n8n/config"
-      }
     }
   ]
 }

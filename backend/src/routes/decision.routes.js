@@ -13,7 +13,6 @@ import {
   validateCreateDecision,
   validateDecisionId,
   validateIdempotencyKeyHeader,
-  validateListQuery,
 } from "../utils/validators.js";
 
 const router = Router();
@@ -35,13 +34,12 @@ router.post("/decisions", async (req, res, next) => {
   }
 });
 
-router.get("/decisions", async (req, res, next) => {
+router.get("/decisions", async (_req, res, next) => {
   try {
-    const filters = validateListQuery(req.query);
-    const { items, total, limit, offset } = await listDecisions(filters);
+    const items = await listDecisions();
     res.json({
       items: items.map((d) => serializeDecision(d, { includeAttempts: true })),
-      pagination: { total, limit, offset },
+      pagination: { total: items.length, limit: 1000, offset: 0 },
     });
   } catch (err) {
     next(err);

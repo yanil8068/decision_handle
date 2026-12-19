@@ -1,28 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { api } from "../api/client";
 
-export const fetchMockConfig = createAsyncThunk(
-  "decisions/fetchMockConfig",
-  async (_, { rejectWithValue }) => {
-    try {
-      return await api.getMockConfig();
-    } catch (err) {
-      return rejectWithValue({ message: err.message });
-    }
-  }
-);
-
-export const updateMockMode = createAsyncThunk(
-  "decisions/updateMockMode",
-  async (mode, { rejectWithValue }) => {
-    try {
-      return await api.updateMockConfig({ mode });
-    } catch (err) {
-      return rejectWithValue({ message: err.message });
-    }
-  }
-);
-
 export const fetchDecisions = createAsyncThunk(
   "decisions/fetchDecisions",
   async (filters = {}, { rejectWithValue }) => {
@@ -62,9 +40,10 @@ export const createDecision = createAsyncThunk(
 
 export const approveDecision = createAsyncThunk(
   "decisions/approveDecision",
-  async (decisionId, { rejectWithValue }) => {
+  async (decisionId, { getState, rejectWithValue }) => {
     try {
-      return await api.approveDecision(decisionId);
+      const mockMode = getState().decisions.mockMode;
+      return await api.approveDecision(decisionId, mockMode);
     } catch (err) {
       return rejectWithValue({
         message: err.message,
@@ -88,9 +67,10 @@ export const rejectDecision = createAsyncThunk(
 
 export const retryHandoff = createAsyncThunk(
   "decisions/retryHandoff",
-  async (decisionId, { rejectWithValue }) => {
+  async (decisionId, { getState, rejectWithValue }) => {
     try {
-      return await api.retryHandoff(decisionId);
+      const mockMode = getState().decisions.mockMode;
+      return await api.retryHandoff(decisionId, mockMode);
     } catch (err) {
       return rejectWithValue({
         message: err.message,
@@ -115,7 +95,7 @@ const initialState = {
   total: 0,
   selectedId: null,
   selectedDecision: null,
-  mockConfig: { mode: "accept", timeout_delay_ms: 6000 },
+  mockMode: "accept",
   loadingList: false,
   loadingDetail: false,
   mutating: false,
@@ -129,28 +109,19 @@ const decisionsSlice = createSlice({
     setSelectedId(state, action) {
       state.selectedId = action.payload;
     },
+    setMockMode(state, action) {
+      state.mockMode = action.payload;
+      state.feedback = {
+        type: "info",
+        message: `Mock webhook mode set to "${action.payload}" (sent via X-Mock-Webhook-Mode header).`,
+      };
+    },
     clearFeedback(state) {
       state.feedback = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchMockConfig.fulfilled, (state, action) => {
-        state.mockConfig = action.payload;
-      })
-      .addCase(updateMockMode.fulfilled, (state, action) => {
-        state.mockConfig = action.payload;
-        state.feedback = {
-          type: "info",
-          message: `Mock webhook mode switched to "${action.payload.mode}".`,
-        };
-      })
-      .addCase(updateMockMode.rejected, (state, action) => {
-        state.feedback = {
-          type: "error",
-          message: action.payload?.message || "Failed to update mock webhook mode.",
-        };
-      })
       .addCase(fetchDecisions.pending, (state) => {
         state.loadingList = true;
       })
@@ -295,5 +266,5 @@ const decisionsSlice = createSlice({
   },
 });
 
-export const { setSelectedId, clearFeedback } = decisionsSlice.actions;
+export const { setSelectedId, setMockMode, clearFeedback } = decisionsSlice.actions;
 export default decisionsSlice.reducer;

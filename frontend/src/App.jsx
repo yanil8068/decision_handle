@@ -10,11 +10,10 @@ import {
   createDecision,
   fetchDecisionDetail,
   fetchDecisions,
-  fetchMockConfig,
   rejectDecision,
   retryHandoff,
+  setMockMode,
   setSelectedId,
-  updateMockMode,
 } from "./store/decisionsSlice";
 
 export default function App() {
@@ -24,7 +23,7 @@ export default function App() {
     total,
     selectedId,
     selectedDecision,
-    mockConfig,
+    mockMode,
     loadingList,
     loadingDetail,
     mutating,
@@ -34,7 +33,6 @@ export default function App() {
   const [createOpen, setCreateOpen] = useState(false);
 
   const refreshAll = () => {
-    dispatch(fetchMockConfig());
     dispatch(fetchDecisions());
   };
 
@@ -57,8 +55,8 @@ export default function App() {
   return (
     <div className="app-shell">
       <Header
-        mockMode={mockConfig.mode}
-        onChangeMockMode={(mode) => dispatch(updateMockMode(mode))}
+        mockMode={mockMode}
+        onChangeMockMode={(mode) => dispatch(setMockMode(mode))}
         onOpenCreate={() => setCreateOpen(true)}
         onRefresh={refreshAll}
       />

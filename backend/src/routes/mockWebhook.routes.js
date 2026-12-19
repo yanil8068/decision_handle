@@ -3,14 +3,9 @@ import { env } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { AppError } from "../utils/errors.js";
 import { generateWorkflowExecutionId } from "../utils/ids.js";
-import { VALID_MOCK_MODES, validateMockConfigPatch } from "../utils/validators.js";
+import { VALID_MOCK_MODES } from "../utils/validators.js";
 
 const router = Router();
-
-const mockState = {
-  mode: env.MOCK_WEBHOOK_MODE,
-  timeoutDelayMs: env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS,
-};
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -39,38 +34,11 @@ async function getOrCreateReceipt(idempotencyKey) {
   }
 }
 
-router.get("/mock-n8n/config", (_req, res) => {
-  res.json({
-    mode: mockState.mode,
-    timeout_delay_ms: mockState.timeoutDelayMs,
-    available_modes: VALID_MOCK_MODES,
-  });
-});
-
-router.patch("/mock-n8n/config", (req, res, next) => {
-  try {
-    const update = validateMockConfigPatch(req.body);
-    if (update.mode !== undefined) mockState.mode = update.mode;
-    if (update.timeoutDelayMs !== undefined) mockState.timeoutDelayMs = update.timeoutDelayMs;
-
-    console.log(
-      `[${new Date().toISOString()}] [MOCK WEBHOOK] Config updated | mode=${mockState.mode} | timeout_delay_ms=${mockState.timeoutDelayMs}`
-    );
-
-    res.json({
-      mode: mockState.mode,
-      timeout_delay_ms: mockState.timeoutDelayMs,
-      available_modes: VALID_MOCK_MODES,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
+// The actual webhook called on Approve and Retry
 router.post("/mock-n8n/webhook", async (req, res, next) => {
   try {
     const headerMode = req.get("X-Mock-Webhook-Mode")?.trim().toLowerCase();
-    const activeMode = VALID_MOCK_MODES.includes(headerMode) ? headerMode : mockState.mode;
+    const activeMode = VALID_MOCK_MODES.includes(headerMode) ? headerMode : env.MOCK_WEBHOOK_MODE;
 
     const idempotencyKey =
       req.get("Idempotency-Key")?.trim() ||
@@ -107,9 +75,9 @@ router.post("/mock-n8n/webhook", async (req, res, next) => {
 
     if (activeMode === "timeout") {
       console.log(
-        `[${new Date().toISOString()}] [MOCK WEBHOOK] Simulating timeout delay (${mockState.timeoutDelayMs}ms) | idempotency_key=${idempotencyKey}`
+        `[${new Date().toISOString()}] [MOCK WEBHOOK] Simulating timeout delay (${env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS}ms) | idempotency_key=${idempotencyKey}`
       );
-      await sleep(mockState.timeoutDelayMs);
+      await sleep(env.MOCK_WEBHOOK_TIMEOUT_DELAY_MS);
     }
 
     if (res.headersSent || res.destroyed) {
