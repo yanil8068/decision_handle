@@ -1,11 +1,11 @@
 {
   "info": {
     "name": "VYNQE Decision Handoff API",
-    "description": "Postman collection covering create, fetch, approve, duplicate approve, reject, webhook failure, retry, timeout, and mock webhook config.",
+    "description": "Postman collection matching all current backend routes: health check, create, list (latest 1000), fetch by ID, approve (accept / duplicate replay / fail / timeout via X-Mock-Webhook-Mode header), retry handoff, reject, and direct mock n8n webhook call. Set baseUrl to http://localhost:4000 for local testing.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "baseUrl", "value": "https://decision-handle.vercel.app" },
     { "key": "decisionId", "value": "" }
   ],
   "item": [
@@ -39,35 +39,40 @@
           "mode": "raw",
           "raw": "{\n  \"customer_ref\": \"C1001\",\n  \"decision\": \"nudge\",\n  \"reason_codes\": [\"ELIGIBLE_FOR_REACTIVATION\"],\n  \"recommended_action\": \"SEND_REACTIVATION_MESSAGE\",\n  \"approval_required\": true\n}"
         },
-        "url": "{{baseUrl}}/decisions"
+        "url": "{{baseUrl}}/api/decisions"
       }
     },
     {
-      "name": "List Decisions",
+      "name": "List Decisions (latest 1000)",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/decisions"
+        "url": "{{baseUrl}}/api/decisions"
       }
     },
     {
       "name": "Get Decision By ID",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/decisions/{{decisionId}}"
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}"
       }
     },
     {
-      "name": "Approve Decision (Accept)",
+      "name": "Approve Decision (Accept - 202)",
       "request": {
         "method": "POST",
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+        "header": [
+          { "key": "X-Mock-Webhook-Mode", "value": "accept" },
+          { "key": "Idempotency-Key", "value": "custom-key-optional", "disabled": true }
+        ],
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/approve"
       }
     },
     {
       "name": "Approve Decision (Duplicate Replay Test)",
       "request": {
         "method": "POST",
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+        "header": [{ "key": "X-Mock-Webhook-Mode", "value": "accept" }],
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/approve"
       }
     },
     {
@@ -75,7 +80,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "X-Mock-Webhook-Mode", "value": "fail" }],
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/approve"
       }
     },
     {
@@ -83,7 +88,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "X-Mock-Webhook-Mode", "value": "timeout" }],
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/approve"
       }
     },
     {
@@ -91,14 +96,30 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "X-Mock-Webhook-Mode", "value": "accept" }],
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/retry-handoff"
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/retry-handoff"
       }
     },
     {
       "name": "Reject Decision",
       "request": {
         "method": "POST",
-        "url": "{{baseUrl}}/decisions/{{decisionId}}/reject"
+        "url": "{{baseUrl}}/api/decisions/{{decisionId}}/reject"
+      }
+    },
+    {
+      "name": "Mock n8n Webhook (Direct Test)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "handoff:test-direct-1" },
+          { "key": "X-Mock-Webhook-Mode", "value": "accept" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision_id\": \"DEC_test_direct_1\",\n  \"action_id\": \"ACT_test_direct_1\",\n  \"tracking_id\": \"TRK_test_direct_1\",\n  \"customer_ref\": \"C1001\",\n  \"decision\": \"nudge\",\n  \"recommended_action\": \"SEND_REACTIVATION_MESSAGE\"\n}"
+        },
+        "url": "{{baseUrl}}/api/mock-n8n/webhook"
       }
     }
   ]

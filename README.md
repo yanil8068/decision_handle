@@ -128,9 +128,9 @@ Using defense-in-depth across three layers:
 
 ### 10. How would you secure this in a multi-tenant deployment?
 - Add `tenant_id` to every table, enforce tenant scoping in all queries (and PostgreSQL Row-Level Security), and make unique constraints tenant-scoped where appropriate.
-- Authenticate callers with JWT/OIDC and enforce RBAC (who can create vs. approve/reject vs. configure webhooks).
-- Store per-tenant webhook URLs and secrets in a secrets manager (never plaintext env vars or client payloads), validate outbound URLs against SSRF allowlists, and sign webhook payloads with HMAC (`X-Signature` + timestamp + replay window) over HTTPS.
-- Add rate limiting, strict audit logging, and PII minimization/encryption at rest.
+- Authenticate callers with JWT and enforce RBAC (who can create vs. approve/reject vs. configure webhooks).
+- Store per-tenant webhook URLs and secrets in a secrets manager (never plaintext env vars or client payloads) ,store secrets in a dedicated vault like AWS Secrets Manager, validate outbound URLs against SSRF(Server-Side Request Forgery) allowlists, and sign webhook payloads with HMAC (`X-Signature` + timestamp + replay window) over HTTPS.
+- Add rate limiting, strict audit logging.
 
 ### 11. Which system is authoritative for sent/delivered status?
-The **CPaaS / messaging provider** (e.g. WhatsApp/SMS/email gateway) is authoritative for downstream `sent` / `delivered` / `failed` statuses via delivery callbacks/receipts. The Decision Handoff service is authoritative only for **approval and handoff state** (`PENDING_APPROVAL`, `REJECTED`, `HANDOFF_ACCEPTED`, `HANDOFF_FAILED`), and the workflow engine (n8n) is authoritative for workflow execution state — neither should claim message delivery until confirmed by the delivery provider.
+The **Messaging provider** (e.g. WhatsApp/SMS/email gateway) is authoritative for downstream `sent` / `delivered` / `failed` statuses via delivery callbacks/receipts. The Decision Handoff service is authoritative only for **approval and handoff state** (`PENDING_APPROVAL`, `REJECTED`, `HANDOFF_ACCEPTED`, `HANDOFF_FAILED`), and the workflow engine (n8n) is authoritative for workflow execution state — neither should claim message delivery until confirmed by the delivery provider.

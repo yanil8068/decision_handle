@@ -1,10 +1,10 @@
 # API Examples (curl)
 
-Base URL: `http://localhost:4000/api`
+Base URL: `http://localhost:4000` (or `https://decision-handle.vercel.app`)
 
 ## 1. Health Check
 ```bash
-curl http://localhost:4000/api/health
+curl http://localhost:4000/health
 ```
 
 ## 2. Create a Decision (`PENDING_APPROVAL`)
