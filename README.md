@@ -18,6 +18,8 @@ End-to-end Decision Handoff service that accepts customer recommendations, persi
 
 ## Database Schema (Lean 3-Table Design)
 
+![VYNQE Decision Handoff — Data Design](docs/data-design.jpg)
+
 1. **`decisions`** — Core recommendation record (`decision_id` PK, `customer_ref`, `decision`, `reason_codes`, `recommended_action`, `approval_required`, `contract_version`, `status`, nullable unique `action_id` / `tracking_id` / `idempotency_key`, timestamps `created_at`, `updated_at`, `reviewed_at`).
 2. **`handoff_attempts`** — Sender-side history of every webhook call (`decision_id` FK, `attempt_number` unique per decision, `http_status`, `response_body`, `outcome`, `error_message`, `started_at`, `completed_at`). Pending/rejected decisions do not create rows here.
 3. **`mock_webhook_receipts`** — Tiny 3-column table (`idempotency_key` PK, `workflow_execution_id` unique, `received_at`) representing the mock n8n receiver's own deduplication store so receiver-side idempotency survives server restarts.
