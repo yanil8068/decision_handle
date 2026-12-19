@@ -1,5 +1,7 @@
 # VYNQE — Decision Handoff Service
 
+**Live Demo:** https://decisionhandle.netlify.app/
+
 End-to-end Decision Handoff service that accepts customer recommendations, persists them in PostgreSQL, presents them for human approval or rejection in a minimal React/Redux UI, and hands off approved actions to a configurable mock n8n webhook over HTTP.
 
 ---
