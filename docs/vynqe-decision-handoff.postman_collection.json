@@ -1,0 +1,124 @@
+{
+  "info": {
+    "name": "VYNQE Decision Handoff API",
+    "description": "Postman collection covering create, fetch, approve, duplicate approve, reject, webhook failure, retry, timeout, and mock webhook config.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "decisionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Create Decision",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  pm.collectionVariables.set('decisionId', data.decision_id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_ref\": \"C1001\",\n  \"decision\": \"nudge\",\n  \"reason_codes\": [\"ELIGIBLE_FOR_REACTIVATION\"],\n  \"recommended_action\": \"SEND_REACTIVATION_MESSAGE\",\n  \"approval_required\": true\n}"
+        },
+        "url": "{{baseUrl}}/decisions"
+      }
+    },
+    {
+      "name": "List Decisions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/decisions"
+      }
+    },
+    {
+      "name": "Get Decision By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/decisions/{{decisionId}}"
+      }
+    },
+    {
+      "name": "Approve Decision (Accept)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+      }
+    },
+    {
+      "name": "Approve Decision (Duplicate Replay Test)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+      }
+    },
+    {
+      "name": "Approve Decision (Simulate Webhook 500)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-Mock-Webhook-Mode", "value": "fail" }],
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+      }
+    },
+    {
+      "name": "Approve Decision (Simulate Timeout)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-Mock-Webhook-Mode", "value": "timeout" }],
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/approve"
+      }
+    },
+    {
+      "name": "Retry Failed Handoff",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-Mock-Webhook-Mode", "value": "accept" }],
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/retry-handoff"
+      }
+    },
+    {
+      "name": "Reject Decision",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/decisions/{{decisionId}}/reject"
+      }
+    },
+    {
+      "name": "Get Mock Webhook Config",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/mock-n8n/config"
+      }
+    },
+    {
+      "name": "Set Mock Webhook Mode",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"accept\"\n}"
+        },
+        "url": "{{baseUrl}}/mock-n8n/config"
+      }
+    }
+  ]
+}

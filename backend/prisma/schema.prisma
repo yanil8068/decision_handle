@@ -1,0 +1,71 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DecisionStatus {
+  PENDING_APPROVAL
+  REJECTED
+  HANDOFF_IN_PROGRESS
+  HANDOFF_ACCEPTED
+  HANDOFF_FAILED
+}
+
+enum AttemptOutcome {
+  IN_PROGRESS
+  ACCEPTED
+  FAILED
+  TIMEOUT
+}
+
+model Decision {
+  decisionId        String           @id @map("decision_id")
+  customerRef       String           @map("customer_ref")
+  decision          String
+  reasonCodes       String[]         @map("reason_codes")
+  recommendedAction String           @map("recommended_action")
+  approvalRequired  Boolean          @default(true) @map("approval_required")
+  contractVersion   String           @default("1.0") @map("contract_version")
+  status            DecisionStatus   @default(PENDING_APPROVAL)
+  actionId          String?          @unique @map("action_id")
+  trackingId        String?          @unique @map("tracking_id")
+  idempotencyKey    String?          @unique @map("idempotency_key")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  reviewedAt        DateTime?        @map("reviewed_at")
+  handoffAttempts   HandoffAttempt[]
+
+  @@index([customerRef])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("decisions")
+}
+
+model HandoffAttempt {
+  id            BigInt         @id @default(autoincrement())
+  decisionId    String         @map("decision_id")
+  attemptNumber Int            @map("attempt_number")
+  httpStatus    Int?           @map("http_status")
+  responseBody  Json?          @map("response_body")
+  outcome       AttemptOutcome
+  errorMessage  String?        @map("error_message")
+  startedAt     DateTime       @default(now()) @map("started_at")
+  completedAt   DateTime?      @map("completed_at")
+  decision      Decision       @relation(fields: [decisionId], references: [decisionId], onDelete: Cascade)
+
+  @@unique([decisionId, attemptNumber])
+  @@index([decisionId, attemptNumber(sort: Desc)])
+  @@map("handoff_attempts")
+}
+
+model MockWebhookReceipt {
+  idempotencyKey      String   @id @map("idempotency_key")
+  workflowExecutionId String   @unique @map("workflow_execution_id")
+  receivedAt          DateTime @default(now()) @map("received_at")
+
+  @@map("mock_webhook_receipts")
+}

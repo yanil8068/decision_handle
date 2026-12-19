@@ -1,0 +1,29 @@
+{
+  "name": "vynqe-decision-handoff-backend",
+  "version": "1.0.0",
+  "description": "Backend API and mock n8n webhook for the VYNQE Decision Handoff service",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "build": "prisma generate",
+    "postinstall": "prisma generate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "seed": "node prisma/seed.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.0",
+    "supertest": "^7.1.0",
+    "vitest": "^3.2.0"
+  }
+}
