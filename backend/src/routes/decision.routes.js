@@ -24,77 +24,53 @@ function extractModeOverride(req) {
   return VALID_MOCK_MODES.includes(normalized) ? normalized : null;
 }
 
-router.post("/decisions", async (req, res, next) => {
-  try {
-    const input = validateCreateDecision(req.body);
-    const decision = await createDecision(input);
-    res.status(201).json(serializeDecision(decision));
-  } catch (err) {
-    next(err);
-  }
+router.post("/decisions", async (req, res) => {
+  const input = validateCreateDecision(req.body);
+  const decision = await createDecision(input);
+  res.status(201).json(serializeDecision(decision));
 });
 
-router.get("/decisions", async (_req, res, next) => {
-  try {
-    const items = await listDecisions();
-    res.json({
-      items: items.map((d) => serializeDecision(d, { includeAttempts: true })),
-      pagination: { total: items.length, limit: 1000, offset: 0 },
-    });
-  } catch (err) {
-    next(err);
-  }
+router.get("/decisions", async (_req, res) => {
+  const items = await listDecisions();
+  res.json({
+    items: items.map((d) => serializeDecision(d, { includeAttempts: true })),
+    pagination: { total: items.length, limit: 1000, offset: 0 },
+  });
 });
 
-router.get("/decisions/:decision_id", async (req, res, next) => {
-  try {
-    const decisionId = validateDecisionId(req.params.decision_id);
-    const decision = await getDecisionById(decisionId);
-    res.json(serializeDecision(decision, { includeAttempts: true }));
-  } catch (err) {
-    next(err);
-  }
+router.get("/decisions/:decision_id", async (req, res) => {
+  const decisionId = validateDecisionId(req.params.decision_id);
+  const decision = await getDecisionById(decisionId);
+  res.json(serializeDecision(decision, { includeAttempts: true }));
 });
 
-router.post("/decisions/:decision_id/approve", async (req, res, next) => {
-  try {
-    const decisionId = validateDecisionId(req.params.decision_id);
-    const idempotencyKey = validateIdempotencyKeyHeader(req.get("Idempotency-Key"));
-    const modeOverride = extractModeOverride(req);
-    const { decision, idempotentReplay, httpStatus } = await approveDecision(
-      decisionId,
-      idempotencyKey,
-      modeOverride
-    );
+router.post("/decisions/:decision_id/approve", async (req, res) => {
+  const decisionId = validateDecisionId(req.params.decision_id);
+  const idempotencyKey = validateIdempotencyKeyHeader(req.get("Idempotency-Key"));
+  const modeOverride = extractModeOverride(req);
+  const { decision, idempotentReplay, httpStatus } = await approveDecision(
+    decisionId,
+    idempotencyKey,
+    modeOverride
+  );
 
-    res.status(httpStatus).json({
-      ...serializeDecision(decision, { includeAttempts: true }),
-      idempotent_replay: idempotentReplay,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.status(httpStatus).json({
+    ...serializeDecision(decision, { includeAttempts: true }),
+    idempotent_replay: idempotentReplay,
+  });
 });
 
-router.post("/decisions/:decision_id/reject", async (req, res, next) => {
-  try {
-    const decisionId = validateDecisionId(req.params.decision_id);
-    const decision = await rejectDecision(decisionId);
-    res.json(serializeDecision(decision, { includeAttempts: true }));
-  } catch (err) {
-    next(err);
-  }
+router.post("/decisions/:decision_id/reject", async (req, res) => {
+  const decisionId = validateDecisionId(req.params.decision_id);
+  const decision = await rejectDecision(decisionId);
+  res.json(serializeDecision(decision, { includeAttempts: true }));
 });
 
-router.post("/decisions/:decision_id/retry-handoff", async (req, res, next) => {
-  try {
-    const decisionId = validateDecisionId(req.params.decision_id);
-    const modeOverride = extractModeOverride(req);
-    const { decision, httpStatus } = await retryHandoff(decisionId, modeOverride);
-    res.status(httpStatus).json(serializeDecision(decision, { includeAttempts: true }));
-  } catch (err) {
-    next(err);
-  }
+router.post("/decisions/:decision_id/retry-handoff", async (req, res) => {
+  const decisionId = validateDecisionId(req.params.decision_id);
+  const modeOverride = extractModeOverride(req);
+  const { decision, httpStatus } = await retryHandoff(decisionId, modeOverride);
+  res.status(httpStatus).json(serializeDecision(decision, { includeAttempts: true }));
 });
 
 export default router;

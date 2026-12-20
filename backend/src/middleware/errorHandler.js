@@ -32,6 +32,22 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
+  // Prisma database connectivity / pool errors
+  const dbUnavailableCodes = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
+  if (
+    err?.name === "PrismaClientInitializationError" ||
+    dbUnavailableCodes.has(err?.code)
+  ) {
+    console.error("Database unavailable:", err.code || err.name, err.message);
+    return res.status(503).json({
+      error: {
+        code: "DATABASE_UNAVAILABLE",
+        message: "Database is temporarily unavailable. Please try again shortly.",
+        details: null,
+      },
+    });
+  }
+
   // Prisma known constraint / record errors
   if (err?.code === "P2002") {
     return res.status(409).json({
