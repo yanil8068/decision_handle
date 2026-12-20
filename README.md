@@ -1,6 +1,7 @@
 # VYNQE — Decision Handoff Service
 
-**Live Demo:** https://decisionhandle.netlify.app/
+**Live Demo (Frontend):** https://decisionhandle.netlify.app/  
+**Backend Health Check:** https://decision-handle.vercel.app/health
 
 End-to-end Decision Handoff service that accepts customer recommendations, persists them in PostgreSQL, presents them for human approval or rejection in a minimal React/Redux UI, and hands off approved actions to a configurable mock n8n webhook over HTTP.
 
@@ -8,8 +9,8 @@ End-to-end Decision Handoff service that accepts customer recommendations, persi
 
 ## Tech Stack & Rationale
 
-- **Frontend:** React + Vite + **Redux Toolkit** (plain `.jsx`, CSS variables) — lightweight, fast dev server, predictable async state management for approvals/retries/filters.
-- **Backend:** Node.js + **Express** (plain JS, ESM) — simple, readable, zero build overhead; plain JS input validators in `backend/src/utils/validators.js` keep dependencies minimal.
+- **Frontend:** React + Vite + **Redux Toolkit** (plain `.jsx`, CSS variables) — lightweight, fast dev server, predictable async state management for approvals and retries.
+- **Backend:** Node.js + **Express 5** (plain JS, ESM) — simple, readable, zero build overhead; Express 5 automatically forwards async route errors to centralized `errorHandler`, and plain JS validators in `backend/src/utils/validators.js` keep dependencies minimal.
 - **Database:** **PostgreSQL** via **Prisma ORM (v6)** — strong constraints, versioned SQL migrations (`backend/prisma/migrations/`), and transactional safety.
 - **Mock n8n Webhook:** Hosted in the same Express backend at `POST /api/mock-n8n/webhook`, invoked over **real HTTP** using `WEBHOOK_URL` from `.env` (never hardcoded, never called as an in-process function).
 - **Tests:** **Vitest** + **Supertest** covering validation, creation, approval, rejection, webhook failure, retry, timeout ambiguity, sequential duplicate approval, and concurrent approval races.
@@ -51,6 +52,9 @@ POST /api/decisions ──► PENDING_APPROVAL
    - Repeated `POST /approve` after `HANDOFF_FAILED` returns `409 Conflict` (`HANDOFF_PREVIOUSLY_FAILED`) so retries go explicitly through `POST /retry-handoff`, reusing the same `action_id`, `tracking_id`, and `idempotency_key`.
 3. **Timeout ambiguity:**
    - In `timeout` mode, the mock webhook persists its receipt **before** sleeping past `WEBHOOK_TIMEOUT_MS`, reproducing a real timeout after receiver acceptance. The sender marks the attempt `TIMEOUT` with an uncertainty note; retrying with the same `idempotency_key` hits the receiver's unique constraint and returns `202` with `duplicate: true` and the original `workflow_execution_id`.
+4. **Centralized error handling & stateless simulation:**
+   - Express 5 routes throw `AppError` directly into `errorHandler.js`, which maps validation/malformed JSON (`400`), missing records (`404`), conflicts (`409`), webhook failure/timeout (`502`/`504`), and Prisma DB connectivity/pool errors (`503 DATABASE_UNAVAILABLE`).
+   - `GET /health` is mounted at root, `GET /api/decisions` returns the latest 1000 decisions, and the UI sends `X-Mock-Webhook-Mode` (`accept` / `fail` / `timeout`, default `accept`) as a stateless demo header so serverless deployments (Vercel) need no shared config state.
 
 ---
 
@@ -99,7 +103,7 @@ Tests run against the configured PostgreSQL database and automatically delete on
 ## Demo Walkthrough
 
 1. Open `http://localhost:5173` — view seeded `C1001` / `C1002` decisions or click **+ New Decision**.
-2. **Approve success:** Keep Mock Webhook on **Accept (202)** → click **Approve & Handoff** → status becomes `HANDOFF_ACCEPTED`, `action_id` and `tracking_id` appear, delivery disclaimer banner warns that only acceptance is confirmed.
+2. **Approve success:** Keep Mock Webhook on **Accept (202)** → click **Approve & Handoff** → status becomes `HANDOFF_ACCEPTED`, `action_id` and `tracking_id` appear, and attempt `#1` records HTTP `202`.
 3. **Duplicate approval:** Click **Test Duplicate Approve** → returns `200` idempotent replay; attempts count stays `1`.
 4. **Reject:** Select another pending decision → click **Reject** → status becomes `REJECTED`, attempts stay `0`.
 5. **Failure & retry:** Create a decision → switch Mock Webhook to **Fail (500)** → click **Approve & Handoff** → `HANDOFF_FAILED` (attempt #1 shows HTTP `500`). Switch back to **Accept (202)** → click **Retry Handoff** → `HANDOFF_ACCEPTED` on attempt #2 reusing the exact same `action_id` and `tracking_id`.
